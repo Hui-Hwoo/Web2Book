@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web2Book</title>
+<link rel="icon" href="../icons/icon32.png">
+<link rel="stylesheet" href="builder.css">
+<script src="../vendor/jszip.min.js"></script>
+<script type="module" src="builder.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="../icons/icon48.png" alt=""><span>Web2Book</span></div>
+  <a href="options.html" target="_blank" class="link">Settings</a>
+</header>
+
+<main>
+  <section id="key-panel" class="card" hidden>
+    <h2>Add your Context.dev API key</h2>
+    <p class="muted">Web2Book reads pages through <a href="https://context.dev" target="_blank">Context.dev</a>. The key is stored only in this browser.</p>
+    <form id="key-form" class="row">
+      <input id="key-input" type="password" placeholder="ctxt_secret_…" autocomplete="off" required>
+      <button type="submit" class="primary">Save key</button>
+    </form>
+    <p id="key-error" class="error" hidden></p>
+  </section>
+
+  <section class="card" id="source-card">
+    <div class="eyebrow">Source page</div>
+    <h1 id="source-title">Reading the page…</h1>
+    <a id="source-url" class="url" target="_blank"></a>
+    <p id="source-status" class="muted"></p>
+  </section>
+
+  <section class="card" id="setup" hidden>
+    <div class="field">
+      <div class="label">What to include</div>
+      <div class="segmented" role="radiogroup">
+        <label><input type="radio" name="mode" value="single"> <span>This article only</span></label>
+        <label><input type="radio" name="mode" value="collection"> <span>All articles linked from this page</span></label>
+      </div>
+    </div>
+
+    <div id="collection-panel" hidden>
+      <div class="list-head">
+        <div><strong id="selected-count">0</strong> of <span id="total-count">0</span> articles selected</div>
+        <div class="actions">
+          <button type="button" id="select-all" class="ghost">Select all</button>
+          <button type="button" id="select-none" class="ghost">Select none</button>
+        </div>
+      </div>
+      <ol id="article-list" class="article-list"></ol>
+      <p id="empty-list" class="muted" hidden>No article links were found on this page. Try "This article only".</p>
+    </div>
+
+    <div class="grid">
+      <label class="field"><span class="label">Book title</span><input id="book-title" type="text"></label>
+      <label class="field"><span class="label">Author</span><input id="book-author" type="text" placeholder="Optional"></label>
+    </div>
+
+    <div class="field">
+      <div class="label">Formats</div>
+      <div class="formats">
+        <label class="chip"><input type="checkbox" name="format" value="pdf" checked> PDF</label>
+        <label class="chip"><input type="checkbox" name="format" value="epub"> EPUB</label>
+        <label class="chip"><input type="checkbox" name="format" value="md"> Markdown</label>
+      </div>
+    </div>
+
+    <div class="build-row">
+      <button id="build" class="primary big">Create book</button>
+      <button id="cancel" class="ghost" hidden>Cancel</button>
+      <span id="cost" class="muted"></span>
+    </div>
+  </section>
+
+  <section class="card" id="progress-card" hidden>
+    <div class="progress-head">
+      <h2 id="progress-title">Building…</h2>
+      <span id="progress-count" class="muted"></span>
+    </div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <p id="progress-status" class="muted"></p>
+    <ul id="results" class="results"></ul>
+    <details id="chapter-log-wrap">
+      <summary>Chapter details</summary>
+      <ol id="chapter-log" class="chapter-log"></ol>
+    </details>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Web2Book settings</title>
+<link rel="stylesheet" href="builder.css">
+<script type="module" src="options.js"></script>
+</head>
+<body>
+<header class="top"><div class="brand"><img src="../icons/icon48.png" alt=""><span>Web2Book settings</span></div></header>
+<main>
+  <form id="form" class="card">
+    <label class="field">
+      <span class="label">Context.dev API key</span>
+      <input id="apiKey" type="password" placeholder="ctxt_secret_…" autocomplete="off">
+      <span class="muted">Stored only in this browser (chrome.storage.local). Get one at <a href="https://www.context.dev" target="_blank">context.dev</a>.</span>
+    </label>
+    <div class="field">
+      <span class="label">PDF paper size</span>
+      <div class="segmented">
+        <label><input type="radio" name="paperSize" value="A4"> <span>A4</span></label>
+        <label><input type="radio" name="paperSize" value="Letter"> <span>Letter</span></label>
+      </div>
+    </div>
+    <label class="field">
+      <span class="label">Articles fetched at once</span>
+      <input id="concurrency" type="text" inputmode="numeric" style="width:6em">
+    </label>
+    <div class="build-row">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="test" class="ghost">Test key</button>
+      <span id="status" class="muted"></span>
+    </div>
+  </form>
+</main>
+</body>
+</html>
