@@ -1,5 +1,5 @@
 // Thin client for the Context.dev Scrape API (https://docs.context.dev/scrape/overview).
-import { sleep } from "./util.js";
+import { sleep } from "../shared/util.js";
 
 const BASE = "https://api.context.dev/v1";
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);

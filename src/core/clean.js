@@ -1,7 +1,7 @@
 // Reduces a scraped page to clean, book-ready article HTML:
 // picks the article root, normalises math/code/images/links, and strips
 // page chrome and interactive widgets.
-import { collapse, normalizeUrl } from "./util.js";
+import { collapse, normalizeUrl } from "../shared/util.js";
 
 const MATHML_NS = "http://www.w3.org/1998/Math/MathML";
 const SVG_NS = "http://www.w3.org/2000/svg";

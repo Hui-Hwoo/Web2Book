@@ -3,7 +3,7 @@
 // Book shape:
 // { title, author, language, sourceUrl, createdAt,
 //   chapters: [{ id, title, url, author, published, html, images, hasMath, hasSvg }] }
-import { escapeHtml, formatDate } from "./util.js";
+import { escapeHtml, formatDate } from "../shared/util.js";
 
 export function isCollection(book) {
   return book.chapters.length > 1;
@@ -58,4 +58,22 @@ export function renderBookDocument(book, css) {
 ${renderBookBody(book)}
 </body>
 </html>`;
+}
+
+/**
+ * Gives successful chapters contiguous ids (ch-1, ch-2, …) after some failed,
+ * rewriting in-book links. Links to a failed chapter point back to the web.
+ * Mutates `chapters`; `fetched` is every attempt, including failures.
+ */
+export function renumberChapters(chapters, fetched) {
+  const idMap = new Map(chapters.map((c, i) => [c.id, `ch-${i + 1}`]));
+  const failedUrl = new Map(fetched.filter((f) => f.error).map((f) => [f.id, f.url]));
+  for (const c of chapters) {
+    c.html = c.html.replace(/(href|id)="#?(ch-\d+)(-[^"]*)?"/g, (all, attr, id, rest = "") => {
+      const nid = idMap.get(id);
+      if (nid) return `${attr}="${attr === "href" ? "#" : ""}${nid}${rest}"`;
+      return attr === "href" && failedUrl.has(id) ? `href="${failedUrl.get(id)}"` : all;
+    });
+    c.id = idMap.get(c.id);
+  }
 }

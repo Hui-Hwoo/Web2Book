@@ -1,14 +1,14 @@
 // Web2Book builder: discovers articles, fetches them through Context.dev,
 // and writes the selected formats.
-import { ContextDev } from "./lib/contextdev.js";
-import { rankCandidates, looksLikeArticle, collectLinksInPage } from "./lib/discover.js";
-import { cleanArticle } from "./lib/clean.js";
-import { renderBookDocument } from "./lib/book.js";
-import { renderMarkdown } from "./lib/markdown.js";
-import { buildEpub, fetchImages } from "./lib/epub.js";
-import { buildPdf } from "./lib/pdf.js";
-import { getSettings, saveSettings } from "./lib/settings.js";
-import { cleanTitle, collapse, mapLimit, normalizeUrl, slugify } from "./lib/util.js";
+import { ContextDev } from "../../core/contextdev.js";
+import { rankCandidates, looksLikeArticle, collectLinksInPage } from "../../core/discover.js";
+import { cleanArticle } from "../../core/clean.js";
+import { renderBookDocument, renumberChapters } from "../../export/book.js";
+import { renderMarkdown } from "../../export/markdown.js";
+import { buildEpub, fetchImages } from "../../export/epub.js";
+import { buildPdf } from "../../export/pdf.js";
+import { getSettings, saveSettings } from "../../shared/settings.js";
+import { cleanTitle, collapse, mapLimit, normalizeUrl, slugify } from "../../shared/util.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -249,18 +249,7 @@ async function build() {
     report.failed = fetched.filter((c) => c.error).map((c) => ({ url: c.url, error: c.error }));
     report.chapters = chapters.length;
     if (!chapters.length) throw new Error("None of the articles could be read.");
-    // Renumber so ids stay contiguous when some chapters failed; links to failed chapters fall back to the web.
-    const idMap = new Map();
-    chapters.forEach((c, i) => idMap.set(c.id, `ch-${i + 1}`));
-    for (const c of chapters) {
-      c.html = c.html.replace(/(href|id)="#?(ch-\d+)(-[^"]*)?"/g, (all, attr, id, rest = "") => {
-        const nid = idMap.get(id);
-        if (nid) return `${attr}="${attr === "href" ? "#" : ""}${nid}${rest}"`;
-        const failed = fetched.find((f) => f.id === id);
-        return attr === "href" && failed ? `href="${failed.url}"` : all;
-      });
-      c.id = idMap.get(c.id);
-    }
+    renumberChapters(chapters, fetched);
 
     const single = state.mode === "single";
     const book = {
@@ -279,7 +268,7 @@ async function build() {
     report.images = new Set(chapters.flatMap((c) => c.images)).size;
     report.chaptersWithDiagrams = chapters.filter((c) => c.hasSvg).length;
     report.chaptersWithMath = chapters.filter((c) => c.hasMath).length;
-    const css = await (await fetch(chrome.runtime.getURL("src/book.css"))).text();
+    const css = await (await fetch(chrome.runtime.getURL("src/export/book.css"))).text();
     const base = slugify(book.title);
     const { paperSize } = await getSettings();
 
@@ -300,7 +289,7 @@ async function build() {
           report.epubImages = { found: urls.length, packaged: images.size };
         } else if (format === "pdf") {
           progress(0, 1, "Preparing PDF…");
-          const r = await buildPdf(renderBookDocument(book, css), { paperSize, title: book.title, onStatus: (s) => progress(0, 1, s) });
+          const r = await buildPdf(renderBookDocument(book, css), { paperSize, onStatus: (s) => progress(0, 1, s) });
           blob = r.blob;
           name = `${base}.pdf`;
           report.pdfImages = { found: r.images, failed: r.failedImages };

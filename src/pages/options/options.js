@@ -1,5 +1,5 @@
-import { getSettings, saveSettings } from "./lib/settings.js";
-import { ContextDev } from "./lib/contextdev.js";
+import { getSettings, saveSettings } from "../../shared/settings.js";
+import { ContextDev } from "../../core/contextdev.js";
 
 const $ = (id) => document.getElementById(id);
 const status = (text, cls = "muted") => { $("status").textContent = text; $("status").className = cls; };

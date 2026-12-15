@@ -57,7 +57,8 @@ export function cleanTitle(title, siteName) {
   const parts = t.split(/\s+[|·–—-]\s+/);
   if (parts.length > 1) {
     const last = parts[parts.length - 1].toLowerCase();
-    if ((siteName && last === siteName.toLowerCase()) || /blog$|\.com$|\.io$/i.test(last) || parts[parts.length - 1].length < 30) {
+    const site = (siteName || "").toLowerCase();
+    if ((site && (last === site || last.includes(site) || site.includes(last))) || /\bblog$|\.(com|io|dev|org|net|me)$/i.test(last)) {
       t = parts.slice(0, -1).join(" - ");
     }
   }

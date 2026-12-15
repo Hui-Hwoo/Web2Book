@@ -59,7 +59,7 @@ function convert(el) {
       const s = t();
       const variant = el.getAttribute("mathvariant");
       if (s.length > 1 && !GREEK[s] && !DOUBLE_STRUCK[s]) {
-        if (/^(sin|cos|tan|log|ln|exp|max|min|lim|sup|inf|det|arg|softmax)$/.test(s) && s !== "softmax") return `\\${s}`;
+        if (/^(sin|cos|tan|log|ln|exp|max|min|lim|sup|inf|det|arg)$/.test(s)) return `\\${s}`;
         return `\\mathrm{${s}}`;
       }
       const base = mapChars(s);

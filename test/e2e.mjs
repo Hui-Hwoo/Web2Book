@@ -95,7 +95,7 @@ try {
     await source.goto(tc.url, { waitUntil: "networkidle2", timeout: 90_000 }).catch(() => {});
     const tabId = await worker.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u || t.url === u + "/")?.id, source.url());
     const page = await browser.newPage();
-    const builderUrl = `chrome-extension://${extId}/src/builder.html?url=${encodeURIComponent(tc.url)}${tabId ? `&tabId=${tabId}` : ""}`;
+    const builderUrl = `chrome-extension://${extId}/src/pages/builder/builder.html?url=${encodeURIComponent(tc.url)}${tabId ? `&tabId=${tabId}` : ""}`;
     await page.goto(builderUrl);
     const t0 = Date.now();
     const phase = await waitForPhase(page, ["ready", "error"], 300_000);
@@ -199,7 +199,7 @@ async function verifyOutputs(tc, files, report) {
   if (files.pdf) {
     check(tc.name, "pdf is non-trivial", statSync(files.pdf).size > 50_000, `${statSync(files.pdf).size} bytes`);
     if (process.env.PYTHON) {
-      const raw = execFileSync(process.env.PYTHON, [join(root, "scripts", "inspect_pdf.py"), files.pdf], { encoding: "utf8", maxBuffer: 1 << 28 });
+      const raw = execFileSync(process.env.PYTHON, [join(root, "test", "inspect_pdf.py"), files.pdf], { encoding: "utf8", maxBuffer: 1 << 28 });
       const info = JSON.parse(raw);
       writeFileSync(files.pdf + ".json", JSON.stringify(info, null, 2));
       const junk = JUNK.filter((re) => re.test(info.text)).map(String);

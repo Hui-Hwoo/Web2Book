@@ -1,6 +1,6 @@
 // Book model -> EPUB 3 (with an EPUB 2 NCX for older readers).
 // Images are downloaded and packaged; math stays as MathML.
-import { escapeHtml, formatDate, mapLimit } from "./util.js";
+import { escapeHtml, formatDate, mapLimit } from "../shared/util.js";
 import { isCollection } from "./book.js";
 
 const XHTML_NS = "http://www.w3.org/1999/xhtml";

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "vendor": "node scripts/vendor.mjs",
-    "e2e": "node scripts/e2e.mjs",
+    "e2e": "node test/e2e.mjs",
     "zip": "node scripts/zip.mjs"
   },
   "devDependencies": {

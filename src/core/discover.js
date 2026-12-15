@@ -1,6 +1,6 @@
 // Turns the raw links on an index page into an ordered list of article
 // candidates, and guesses whether the page itself is a single article.
-import { collapse, normalizeUrl, siteKey } from "./util.js";
+import { collapse, normalizeUrl, siteKey } from "../shared/util.js";
 
 const NON_ARTICLE_SEGMENTS = new Set([
   "tag", "tags", "category", "categories", "topic", "topics", "author", "authors", "page", "search",
@@ -80,11 +80,10 @@ export function looksLikeArticle(metadata = {}) {
 }
 
 /**
- * Injected into the user's tab: opens <details> and returns every link in
- * document order. Runs in the page, so it must be self-contained.
+ * Injected into the user's tab: returns every link in document order
+ * (links inside closed <details> are in the DOM too, so the page is left untouched). Runs in the page, so it must be self-contained.
  */
 export function collectLinksInPage() {
-  document.querySelectorAll("details:not([open])").forEach((d) => d.setAttribute("open", ""));
   return [...document.querySelectorAll("a[href]")].map((a) => ({
     url: a.href,
     text: (a.innerText || a.textContent || a.getAttribute("aria-label") || "").trim(),

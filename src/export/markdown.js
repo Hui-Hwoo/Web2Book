@@ -1,8 +1,8 @@
 // Book model -> a single Markdown file.
 import TurndownService from "../../vendor/turndown.es.js";
 import { gfm } from "../../vendor/turndown-plugin-gfm.es.js";
-import { mathmlToTex } from "./mathml2tex.js";
-import { formatDate } from "./util.js";
+import { mathmlToTex } from "../core/mathml2tex.js";
+import { formatDate } from "../shared/util.js";
 import { isCollection } from "./book.js";
 
 function createTurndown() {

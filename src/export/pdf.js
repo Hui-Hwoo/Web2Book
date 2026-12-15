@@ -1,7 +1,7 @@
 // Prints a book document to PDF with Chrome's own print engine
 // (chrome.debugger -> Page.printToPDF), so MathML, SVG, fonts and links
 // come out exactly as Chrome renders them, with a clickable outline.
-import { deleteJob, putJob } from "./idb.js";
+import { deleteJob, putJob } from "../shared/idb.js";
 
 const PAPER = { A4: { w: 8.27, h: 11.69 }, Letter: { w: 8.5, h: 11 } };
 
@@ -27,14 +27,14 @@ function base64ToBytes(b64) {
   return out;
 }
 
-export async function buildPdf(documentHtml, { paperSize = "A4", title = "", onStatus } = {}) {
+export async function buildPdf(documentHtml, { paperSize = "A4", onStatus } = {}) {
   const job = crypto.randomUUID();
   await putJob(job, documentHtml);
   let tab, target, attached = false;
   try {
     onStatus?.("Rendering the book and loading images…");
     const ready = waitForPrintPage(job, 300_000);
-    tab = await chrome.tabs.create({ url: chrome.runtime.getURL(`src/print.html?job=${job}`), active: false });
+    tab = await chrome.tabs.create({ url: chrome.runtime.getURL(`src/pages/print/print.html?job=${job}`), active: false });
     const info = await ready;
     target = { tabId: tab.id };
     onStatus?.("Printing to PDF…");

@@ -63,19 +63,27 @@ Each article costs one Context.dev credit, and finding links on an index page co
 
 ```
 manifest.json
-src/background.js      toolbar click → opens the builder tab
-src/builder.*          UI and orchestration
-src/print.*            page that the PDF is printed from
-src/options.*          settings
-src/book.css           book typography (PDF + EPUB)
-src/lib/contextdev.js  Context.dev API client (retries, link discovery, article fetch)
-src/lib/discover.js    article-link filtering and ordering, single-article detection
-src/lib/clean.js       article HTML cleanup (math, code, images, links, page chrome)
-src/lib/mathml2tex.js  MathML → TeX for Markdown
-src/lib/markdown.js    Markdown output (Turndown)
-src/lib/epub.js        EPUB output (JSZip)
-src/lib/pdf.js         PDF output (chrome.debugger + Page.printToPDF)
-vendor/                turndown, turndown-plugin-gfm, jszip (copied by `npm run vendor`)
+src/
+  background.js          toolbar click → opens the builder tab
+  pages/
+    builder/             main UI and orchestration (builder.html/js/css)
+    options/             settings page
+    print/               hidden page the PDF is printed from
+  core/                  turning web pages into chapters
+    contextdev.js        Context.dev API client (retries, link discovery, article fetch)
+    discover.js          article-link filtering and ordering, single-article detection
+    clean.js             article HTML cleanup (math, code, images, links, page chrome)
+    mathml2tex.js        MathML → TeX for Markdown
+  export/                turning chapters into files
+    book.js              book model → HTML document, chapter renumbering
+    book.css             book typography (PDF + EPUB)
+    pdf.js               PDF (chrome.debugger + Page.printToPDF)
+    epub.js              EPUB 3 (JSZip)
+    markdown.js          Markdown (Turndown)
+  shared/                util.js, settings.js, idb.js
+vendor/                  turndown, turndown-plugin-gfm, jszip (copied by `npm run vendor`)
+scripts/                 vendor, icons, zip
+test/                    e2e.mjs (acceptance test), inspect_pdf.py
 ```
 
 ### End-to-end test

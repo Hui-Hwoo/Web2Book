@@ -1,6 +1,6 @@
 // Renders a stored book document, waits until every image and font is ready,
 // then tells the builder it can print this tab to PDF.
-import { getJob } from "./lib/idb.js";
+import { getJob } from "../../shared/idb.js";
 
 const job = new URLSearchParams(location.search).get("job");
 
