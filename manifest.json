@@ -2,14 +2,37 @@
   "manifest_version": 3,
   "name": "Web2Book",
   "version": "0.1.0",
-  "description": "Turn the current article, or every post in a blog series, into a PDF, EPUB, or Markdown book. Powered by Context.dev.",
+  "description": "Turn the current article, or every post in a blog series, into a PDF, EPUB, or Markdown book.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtmdoEL9iDqv2F3ZwmPSAr1vfIcZwB7rk/mkQPLWhuVlpEU+WZ+fvHJ4u3lt+B+gEr+becxeSHR928f6GPegZTpDosbHmBOqb/ShwDAi1meLIrtNM4H0hAjkVmSriqnF5/kqu4WbxbGmjn5eQ7chLLfLOXOUFY6lfShALEfKaRlxu5s4r/NcUEx6Lkf8mXUY4E1ksOEadhj5Wj00hedvJynbkM4JU1iFBUD8BiWjZWNvSL3OXRxCGyYvHtbJb63KcMARz50qvvfSktlpSYr4Quav1TJhxoRmyOJKj3sFkVEaYAVZLPa+bVogaRjnGfq9qDvqRGrr1y1e3U9XWwYTehwIDAQAB",
   "action": {
     "default_title": "Web2Book: make a book from this page",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "background": { "service_worker": "src/background.js", "type": "module" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
   "options_page": "src/pages/options/options.html",
-  "permissions": ["storage", "tabs", "scripting", "downloads", "debugger"],
-  "host_permissions": ["<all_urls>"]
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "downloads",
+    "debugger",
+    "identity"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
 }

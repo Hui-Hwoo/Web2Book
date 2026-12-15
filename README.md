@@ -2,6 +2,8 @@
 
 A Chrome extension that turns the page you're reading, or every article linked from a blog index or series page, into a **PDF**, **EPUB**, or **Markdown** book. Pages are read through the [Context.dev](https://context.dev) Scrape API.
 
+Users only sign in with Google: no API key. Each new account gets free credits (1 credit ≈ 1 article), and users can request more from inside the extension. The Context.dev key stays on a small Cloudflare Worker in [`server/`](server/README.md).
+
 ## What it does
 
 - **Single article:** cleans the article (no navigation, sidebars, or share buttons) and saves it as a book.
@@ -28,9 +30,7 @@ npm install        # only needed for the tests and packaging; vendor/ is committ
 
 ## Configure
 
-Open the extension's **Settings** (right-click the icon → Options) and paste your Context.dev API key. You can also paste it the first time you click the icon. The key is stored only in `chrome.storage.local`.
-
-Settings also let you choose the PDF paper size (A4 or Letter) and how many articles are fetched in parallel.
+The extension talks to the Web2Book API in `server/`. Deploy it first by following [server/README.md](server/README.md), then put the API URL and Google OAuth client ID into `src/shared/config.js`.
 
 ## Use
 
@@ -40,7 +40,7 @@ Settings also let you choose the PDF paper size (A4 or Letter) and how many arti
 4. Edit the title or author if you like, pick formats, and click **Create book**.
 5. Files are saved to `Downloads/Web2Book/`.
 
-Each article costs one Context.dev credit, and finding links on an index page costs one more.
+The first time, you'll be asked to **Sign in with Google**. Your balance is shown at the top. Each article costs one credit, and finding links on an index page costs one or two more. When you run low, click **Get more** to send a request; you'll see the new balance after it's granted.
 
 > When the PDF is printed, Chrome briefly shows a "Web2Book started debugging this browser" bar. That's how the extension uses Chrome's print engine (`chrome.debugger` → `Page.printToPDF`). It goes away when printing finishes.
 
@@ -51,7 +51,8 @@ Each article costs one Context.dev credit, and finding links on an index page co
 | `debugger` | Print the book to PDF with Chrome's print engine. |
 | `scripting`, `tabs`, `<all_urls>` | Read the links on the current page, and download article images for the EPUB. |
 | `downloads` | Save the generated files. |
-| `storage` | Remember your API key and settings. |
+| `storage` | Remember your sign-in session and settings. |
+| `identity` | Google sign-in. |
 
 ## Limitations
 
@@ -70,7 +71,7 @@ src/
     options/             settings page
     print/               hidden page the PDF is printed from
   core/                  turning web pages into chapters
-    contextdev.js        Context.dev API client (retries, link discovery, article fetch)
+    api.js               Web2Book API client (retries, credits, link discovery, article fetch)
     discover.js          article-link filtering and ordering, single-article detection
     clean.js             article HTML cleanup (math, code, images, links, page chrome)
     mathml2tex.js        MathML → TeX for Markdown
@@ -80,15 +81,21 @@ src/
     pdf.js               PDF (chrome.debugger + Page.printToPDF)
     epub.js              EPUB 3 (JSZip)
     markdown.js          Markdown (Turndown)
-  shared/                util.js, settings.js, idb.js
+  shared/                config.js (API URL, OAuth client), auth.js (Google sign-in), util, settings, idb
 vendor/                  turndown, turndown-plugin-gfm, jszip (copied by `npm run vendor`)
 scripts/                 vendor, icons, zip
 test/                    e2e.mjs (acceptance test), inspect_pdf.py
+server/                  Cloudflare Worker: sign-in, credits, Context.dev proxy (see server/README.md)
 ```
 
 ### End-to-end test
 
-`npm run e2e` loads the unpacked extension into your local Google Chrome and drives the real UI through both acceptance cases: the series at thegustafson.com and a single post at syhya.github.io. Outputs go to `out/`, and every check prints PASS or FAIL.
+`npm run e2e` starts the API locally (with a dev-only login instead of Google) and loads the unpacked extension into your local Google Chrome. It then drives the real UI through the acceptance cases:
+- the series at thegustafson.com
+- a single post at syhya.github.io
+- running out of credits and requesting more
+
+Outputs go to `out/`, and every check prints PASS or FAIL. Run `cd server && npm install` once first. Server unit tests: `cd server && npm test`.
 
 ```bash
 cp .env.example .env       # then put your key in it

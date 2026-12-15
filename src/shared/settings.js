@@ -1,12 +1,13 @@
+import { CONFIG } from "./config.js";
+
 export const DEFAULTS = {
-  apiKey: "",
   paperSize: "A4", // "A4" | "Letter"
   concurrency: 4,
 };
 
 export async function getSettings() {
-  const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
-  return { ...DEFAULTS, ...stored };
+  const stored = await chrome.storage.local.get([...Object.keys(DEFAULTS), "apiBase"]);
+  return { ...DEFAULTS, ...stored, apiBase: stored.apiBase || CONFIG.apiBase };
 }
 
 export async function saveSettings(patch) {

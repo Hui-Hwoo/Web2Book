@@ -12,7 +12,11 @@ function add(path) {
   if (statSync(full).isDirectory()) for (const f of readdirSync(full)) add(join(path, f));
   else zip.file(relative(root, full), readFileSync(full));
 }
-["manifest.json", "src", "vendor", "icons"].forEach(add);
+["src", "vendor", "icons"].forEach(add);
+// The Web Store assigns its own key; uploading one is rejected.
+const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
+delete manifest.key;
+zip.file("manifest.json", JSON.stringify(manifest, null, 2));
 mkdirSync(join(root, "dist"), { recursive: true });
 const out = join(root, "dist", `web2book-${version}.zip`);
 writeFileSync(out, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));

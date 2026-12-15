@@ -1,13 +1,14 @@
 // Web2Book builder: discovers articles, fetches them through Context.dev,
 // and writes the selected formats.
-import { ContextDev } from "../../core/contextdev.js";
+import { Web2BookApi } from "../../core/api.js";
+import { getSession, signIn } from "../../shared/auth.js";
 import { rankCandidates, looksLikeArticle, collectLinksInPage } from "../../core/discover.js";
 import { cleanArticle } from "../../core/clean.js";
 import { renderBookDocument, renumberChapters } from "../../export/book.js";
 import { renderMarkdown } from "../../export/markdown.js";
 import { buildEpub, fetchImages } from "../../export/epub.js";
 import { buildPdf } from "../../export/pdf.js";
-import { getSettings, saveSettings } from "../../shared/settings.js";
+import { getSettings } from "../../shared/settings.js";
 import { cleanTitle, collapse, mapLimit, normalizeUrl, slugify } from "../../shared/util.js";
 
 const $ = (id) => document.getElementById(id);
@@ -19,11 +20,13 @@ const state = {
   candidates: [],
   mode: "single",
   abort: null,
+  api: null,
+  user: null,
   report: null, // read by the e2e test
 };
 window.__w2b = state;
 
-function setPhase(phase) { document.body.dataset.phase = phase; }
+function setPhase(phase) { state.phase = phase; document.body.dataset.phase = phase; }
 
 function fmtBytes(n) {
   if (n < 1024) return `${n} B`;
@@ -31,33 +34,74 @@ function fmtBytes(n) {
   return `${(n / 1024 ** 2).toFixed(1)} MB`;
 }
 
-async function client() {
-  const { apiKey } = await getSettings();
-  return new ContextDev(apiKey);
+// ---------- Account & credits ----------
+
+function showCredits(credits) {
+  state.user = { ...state.user, credits };
+  $("account-credits").textContent = credits;
+  updateCounts();
 }
 
-// ---------- API key ----------
-
-async function ensureKey() {
-  const { apiKey } = await getSettings();
-  if (apiKey) return;
-  $("key-panel").hidden = false;
-  await new Promise((resolve) => {
-    $("key-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const key = $("key-input").value.trim();
-      $("key-error").hidden = true;
-      try {
-        await new ContextDev(key).ping();
-        await saveSettings({ apiKey: key });
-        $("key-panel").hidden = true;
-        resolve();
-      } catch (err) {
-        $("key-error").textContent = err.message;
-        $("key-error").hidden = false;
-      }
+async function ensureSignedIn() {
+  if (!(await getSession())) {
+    $("signin-panel").hidden = false;
+    await new Promise((resolve) => {
+      $("signin").addEventListener("click", async () => {
+        $("signin-error").hidden = true;
+        $("signin").disabled = true;
+        try {
+          await signIn();
+          $("signin-panel").hidden = true;
+          resolve();
+        } catch (err) {
+          $("signin-error").textContent = err.message;
+          $("signin-error").hidden = false;
+        } finally {
+          $("signin").disabled = false;
+        }
+      });
     });
-  });
+  }
+  state.api = await Web2BookApi.create();
+  state.api.onCredits = showCredits;
+  try {
+    state.user = await state.api.me();
+  } catch (err) {
+    if (err.status === 401) return ensureSignedIn(); // session expired: the API client signed us out
+    throw err;
+  }
+  $("account").hidden = false;
+  $("account-email").textContent = state.user.email;
+  showCredits(state.user.credits);
+}
+
+function openCreditsPanel(reason = "") {
+  const pending = state.user?.pendingRequest;
+  $("credits-panel").hidden = false;
+  $("credits-title").textContent = reason ? "Not enough credits" : "Request more credits";
+  $("credits-text").textContent = pending
+    ? `Your request from ${pending.since} UTC is being reviewed. We'll add credits to ${state.user.email} soon.`
+    : `${reason ? reason + " " : ""}Tell us a little about what you're building and we'll top up ${state.user.email}.`;
+  $("credits-form").hidden = !!pending;
+  $("credits-status").hidden = true;
+  $("credits-panel").scrollIntoView({ behavior: "smooth" });
+}
+
+async function sendCreditRequest(e) {
+  e.preventDefault();
+  const status = $("credits-status");
+  status.hidden = false;
+  status.className = "muted";
+  status.textContent = "Sending…";
+  try {
+    await state.api.requestCredits($("credits-message").value);
+    state.user = await state.api.me();
+    $("credits-form").hidden = true;
+    status.textContent = "Request sent. We'll add credits to your account soon; this page shows your balance when you open it again.";
+  } catch (err) {
+    status.className = "error";
+    status.textContent = err.message;
+  }
 }
 
 // ---------- Discovery ----------
@@ -83,13 +127,13 @@ async function analyse() {
     return;
   }
   $("source-status").textContent = "Looking for articles with Context.dev…";
-  const api = await client();
   const [remote, local] = await Promise.all([
-    api.listLinks(state.sourceUrl).catch((err) => ({ error: err })),
+    state.api.listLinks(state.sourceUrl).catch((err) => ({ error: err })),
     linksFromTab(),
   ]);
+  if (remote.error?.code === "INSUFFICIENT_CREDITS") openCreditsPanel("You're out of credits.");
   if (remote.error && !local.length) {
-    $("source-title").textContent = "Could not read this page";
+    $("source-title").textContent = remote.error.code === "INSUFFICIENT_CREDITS" ? "You're out of credits" : "Could not read this page";
     $("source-status").textContent = remote.error.message;
     $("source-status").className = "error";
     setPhase("error");
@@ -140,8 +184,11 @@ function updateCounts() {
   $("selected-count").textContent = n;
   $("total-count").textContent = state.candidates.length;
   const chapters = state.mode === "single" ? 1 : n;
-  $("cost").textContent = `Uses about ${chapters} Context.dev credit${chapters === 1 ? "" : "s"}`;
-  $("build").disabled = chapters === 0;
+  const credits = state.user?.credits ?? 0;
+  const short = chapters > credits;
+  $("cost").textContent = `Uses about ${chapters} credit${chapters === 1 ? "" : "s"} · you have ${credits}` + (short ? " — not enough" : "");
+  $("cost").classList.toggle("short", short);
+  $("build").disabled = chapters === 0 || state.phase === "building";
 }
 
 function setMode(mode) {
@@ -184,7 +231,7 @@ async function download(blob, filename) {
 
 async function fetchChapters(targets, signal) {
   const settings = await getSettings();
-  const api = await client();
+  const api = state.api;
   const chapterUrls = new Map(targets.map((t, i) => [normalizeUrl(t.url), `ch-${i + 1}`]));
   $("chapter-log").replaceChildren(...targets.map((t) => {
     const li = document.createElement("li");
@@ -214,6 +261,7 @@ async function fetchChapters(targets, signal) {
       return { id, title, url: t.url, author: m.author || "", published: m.publishedTime || "", language: m.language, ...cleaned };
     } catch (err) {
       if (signal.aborted) throw err;
+      if (err.code === "INSUFFICIENT_CREDITS" || err.status === 401) state.outOfCredits = err;
       logChapter(i, `${t.text || t.url} — failed: ${err.message}`, "err");
       return { id, url: t.url, error: err.message };
     } finally {
@@ -230,6 +278,11 @@ async function build() {
     ? [{ url: state.sourceUrl, text: $("source-title").textContent }]
     : state.candidates.filter((c) => c.selected);
   if (!targets.length) return;
+  if (targets.length > (state.user?.credits ?? 0)) {
+    openCreditsPanel(`This book needs about ${targets.length} credits and you have ${state.user?.credits ?? 0}.`);
+    return;
+  }
+  state.outOfCredits = null;
 
   state.abort = new AbortController();
   const signal = state.abort.signal;
@@ -248,7 +301,8 @@ async function build() {
     const chapters = fetched.filter((c) => !c.error);
     report.failed = fetched.filter((c) => c.error).map((c) => ({ url: c.url, error: c.error }));
     report.chapters = chapters.length;
-    if (!chapters.length) throw new Error("None of the articles could be read.");
+    if (state.outOfCredits?.code === "INSUFFICIENT_CREDITS") openCreditsPanel("You ran out of credits partway through; the book includes the chapters read so far.");
+    if (!chapters.length) throw new Error(state.outOfCredits?.message || "None of the articles could be read.");
     renumberChapters(chapters, fetched);
 
     const single = state.mode === "single";
@@ -329,10 +383,13 @@ $("select-none").addEventListener("click", () => { state.candidates.forEach((c) 
 $("book-title").addEventListener("input", () => ($("book-title").dataset.edited = "1"));
 $("build").addEventListener("click", build);
 $("cancel").addEventListener("click", () => state.abort?.abort());
+$("more-credits").addEventListener("click", () => openCreditsPanel());
+$("credits-form").addEventListener("submit", sendCreditRequest);
+$("credits-close").addEventListener("click", () => ($("credits-panel").hidden = true));
 
 (async () => {
   try {
-    await ensureKey();
+    await ensureSignedIn();
     await analyse();
   } catch (err) {
     $("source-title").textContent = "Something went wrong";

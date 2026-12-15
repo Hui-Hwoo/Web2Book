@@ -9,12 +9,15 @@
 <body>
 <header class="top"><div class="brand"><img src="../../../icons/icon48.png" alt=""><span>Web2Book settings</span></div></header>
 <main>
+  <section class="card">
+    <h2>Account</h2>
+    <p id="account-status" class="muted">Loading…</p>
+    <div class="build-row">
+      <button type="button" id="signin" class="primary" hidden>Sign in with Google</button>
+      <button type="button" id="signout" class="ghost" hidden>Sign out</button>
+    </div>
+  </section>
   <form id="form" class="card">
-    <label class="field">
-      <span class="label">Context.dev API key</span>
-      <input id="apiKey" type="password" placeholder="ctxt_secret_…" autocomplete="off">
-      <span class="muted">Stored only in this browser (chrome.storage.local). Get one at <a href="https://www.context.dev" target="_blank">context.dev</a>.</span>
-    </label>
     <div class="field">
       <span class="label">PDF paper size</span>
       <div class="segmented">
@@ -28,7 +31,6 @@
     </label>
     <div class="build-row">
       <button type="submit" class="primary">Save</button>
-      <button type="button" id="test" class="ghost">Test key</button>
       <span id="status" class="muted"></span>
     </div>
   </form>

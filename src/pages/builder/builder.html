@@ -12,18 +12,33 @@
 <body>
 <header class="top">
   <div class="brand"><img src="../../../icons/icon48.png" alt=""><span>Web2Book</span></div>
-  <a href="../options/options.html" target="_blank" class="link">Settings</a>
+  <div class="account" id="account" hidden>
+    <span id="account-email" class="muted"></span>
+    <span class="pill"><strong id="account-credits">0</strong> credits</span>
+    <button type="button" id="more-credits" class="ghost">Get more</button>
+    <a href="../options/options.html" target="_blank" class="link">Settings</a>
+  </div>
 </header>
 
 <main>
-  <section id="key-panel" class="card" hidden>
-    <h2>Add your Context.dev API key</h2>
-    <p class="muted">Web2Book reads pages through <a href="https://context.dev" target="_blank">Context.dev</a>. The key is stored only in this browser.</p>
-    <form id="key-form" class="row">
-      <input id="key-input" type="password" placeholder="ctxt_secret_…" autocomplete="off" required>
-      <button type="submit" class="primary">Save key</button>
+  <section id="signin-panel" class="card" hidden>
+    <h2>Sign in to Web2Book</h2>
+    <p class="muted">Sign in with your Google account. New accounts get free credits; one credit reads one article.</p>
+    <button id="signin" class="primary">Sign in with Google</button>
+    <p id="signin-error" class="error" hidden></p>
+  </section>
+
+  <section id="credits-panel" class="card" hidden>
+    <h2 id="credits-title">Request more credits</h2>
+    <p id="credits-text" class="muted"></p>
+    <form id="credits-form">
+      <textarea id="credits-message" rows="3" maxlength="1000" placeholder="What are you using Web2Book for? (optional)"></textarea>
+      <div class="build-row">
+        <button type="submit" class="primary">Send request</button>
+        <button type="button" id="credits-close" class="ghost">Close</button>
+      </div>
     </form>
-    <p id="key-error" class="error" hidden></p>
+    <p id="credits-status" class="muted" hidden></p>
   </section>
 
   <section class="card" id="source-card">

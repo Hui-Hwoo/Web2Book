@@ -1,13 +1,19 @@
 // End-to-end acceptance test: loads the unpacked extension into the local
 // Chrome, runs both test cases through the real UI, and checks the outputs.
 //
+// Starts the Web2Book API locally (wrangler dev, real Context.dev calls) and
+// signs in with the dev-only login, so no Google account is needed.
+//
 //   CONTEXT_DEV_API_KEY=... npm run e2e              (or put the key in .env)
 //   optional: PYTHON=/path/to/python-with-pymupdf  EPUBCHECK_JAR=/path/to/epubcheck.jar
 //   optional: E2E_ONLY=series|single   CHROME_PATH=...
 import puppeteer from "puppeteer-core";
 import JSZip from "jszip";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
+import { mkdtempSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +31,29 @@ function loadEnv() {
 loadEnv();
 const KEY = process.env.CONTEXT_DEV_API_KEY;
 if (!KEY) { console.error("Set CONTEXT_DEV_API_KEY (env or .env)"); process.exit(2); }
+
+const EXPECTED_EXTENSION_ID = "ailaapjclfcgadoeaahldipjachploik";
+const E2E_USER = "e2e@example.com";
+const serverDir = join(root, "server");
+const persist = mkdtempSync(join(tmpdir(), "w2b-e2e-d1-"));
+
+async function startServer() {
+  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "web2book", "--local", "--persist-to", persist], { cwd: serverDir, stdio: "ignore" });
+  const port = 28787;
+  const vars = { CONTEXT_DEV_API_KEY: KEY, SESSION_SECRET: randomBytes(32).toString("hex"), DEV_LOGIN: "1", INITIAL_CREDITS: "200" };
+  const proc = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist, ...Object.entries(vars).flatMap(([k, v]) => ["--var", `${k}:${v}`])], { cwd: serverDir, stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(`${base}/v1/health`)).ok) return { proc, base }; } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  proc.kill();
+  throw new Error("local API did not start");
+}
+const admin = (...args) => execFileSync("node", ["scripts/admin.mjs", ...args], { cwd: serverDir, encoding: "utf8", env: { ...process.env, W2B_PERSIST: persist } });
+const server = await startServer();
+const login = await (await fetch(`${server.base}/v1/auth/dev`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: E2E_USER }) })).json();
+const me = async () => (await fetch(`${server.base}/v1/me`, { headers: { Authorization: `Bearer ${login.token}` } })).json();
 
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -80,8 +109,10 @@ try {
   const workerTarget = await browser.waitForTarget((t) => t.type() === "service_worker" && t.url().includes("/src/background.js"), { timeout: 20_000 });
   const extId = new URL(workerTarget.url()).host;
   const worker = await workerTarget.worker();
-  await worker.evaluate((k) => chrome.storage.local.set({ apiKey: k, paperSize: "A4", concurrency: 4 }), KEY);
+  await worker.evaluate((apiBase, session) => chrome.storage.local.set({ apiBase, session, paperSize: "A4", concurrency: 4 }), server.base, login);
   console.log(`Extension loaded: ${extId}`);
+  check("setup", "extension ID is pinned (OAuth redirect stays valid)", extId === EXPECTED_EXTENSION_ID, extId);
+  check("setup", "new account starts with INITIAL_CREDITS", login.user.credits === 200, String(login.user.credits));
 
   for (const tc of CASES) {
     const dir = join(outRoot, tc.name);
@@ -96,6 +127,7 @@ try {
     const tabId = await worker.evaluate(async (u) => (await chrome.tabs.query({})).find((t) => t.url === u || t.url === u + "/")?.id, source.url());
     const page = await browser.newPage();
     const builderUrl = `chrome-extension://${extId}/src/pages/builder/builder.html?url=${encodeURIComponent(tc.url)}${tabId ? `&tabId=${tabId}` : ""}`;
+    const before = (await me()).credits;
     await page.goto(builderUrl);
     const t0 = Date.now();
     const phase = await waitForPhase(page, ["ready", "error"], 300_000);
@@ -132,6 +164,10 @@ try {
     } else {
       check(tc.name, "one chapter", report.chapters === 1, String(report.chapters));
     }
+    const after = (await me()).credits;
+    const shown = Number(await page.$eval("#account-credits", (e) => e.textContent));
+    check(tc.name, "credits charged ≈ articles read (+ link discovery)", before - after >= report.chapters && before - after <= report.chapters + 4, `${before} → ${after} (${before - after} credits for ${report.chapters} chapters)`);
+    check(tc.name, "balance shown in the extension matches the server", shown === after, `shown ${shown}, server ${after}`);
     for (const o of report.outputs) check(tc.name, `${o.format} generated`, !o.error, o.error || `${o.name} ${o.size} bytes`);
 
     const files = await waitForFiles(dir, tc.formats, 60_000);
@@ -140,8 +176,37 @@ try {
     const file = (ext) => { const f = files.find((x) => x.endsWith(`.${ext}`)); return f ? join(dir, f) : null; };
     await verifyOutputs(tc, { pdf: file("pdf"), epub: file("epub"), md: file("md") }, report);
   }
+  await creditsFlow(extId);
 } finally {
   await browser.close();
+  server.proc.kill();
+  rmSync(persist, { recursive: true, force: true });
+}
+
+async function creditsFlow(extId) {
+  const name = "credits";
+  admin("set", E2E_USER, "0");
+  const url = "https://syhya.github.io/posts/2026-11-24-gpu-kernel-reward-hacking/";
+  const page = await browser.newPage();
+  await page.goto(`chrome-extension://${extId}/src/pages/builder/builder.html?url=${encodeURIComponent(url)}`);
+  await page.waitForFunction(() => ["ready", "error"].includes(document.body.dataset.phase), { timeout: 120_000 });
+  check(name, "balance 0 is shown", (await page.$eval("#account-credits", (e) => e.textContent)) === "0");
+  if (await page.$eval("#setup", (e) => !e.hidden)) {
+    check(name, "build button disabled with 0 credits", await page.$eval("#build", (b) => b.disabled));
+  }
+  // Out of credits: the request panel is offered.
+  await page.evaluate(() => document.getElementById("more-credits").click());
+  check(name, "request panel opens", await page.$eval("#credits-panel", (e) => !e.hidden));
+  await page.type("#credits-message", "e2e: need credits for a reading list");
+  await page.click("#credits-form button[type=submit]");
+  await page.waitForFunction(() => /Request sent/.test(document.getElementById("credits-status").textContent), { timeout: 30_000 }).catch(() => {});
+  check(name, "request submitted", /Request sent/.test(await page.$eval("#credits-status", (e) => e.textContent)));
+  check(name, "admin sees the request", /e2e@example\.com[\s\S]*reading list/.test(admin("requests")));
+  admin("grant", E2E_USER, "5");
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById("account-credits").textContent === "5", { timeout: 60_000 }).catch(() => {});
+  check(name, "granted credits show after reload", (await page.$eval("#account-credits", (e) => e.textContent)) === "5");
+  await page.close();
 }
 
 // ---------- Output checks ----------

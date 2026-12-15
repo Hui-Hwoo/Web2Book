@@ -1,32 +1,37 @@
 import { getSettings, saveSettings } from "../../shared/settings.js";
-import { ContextDev } from "../../core/contextdev.js";
+import { getSession, signIn, signOut } from "../../shared/auth.js";
+import { Web2BookApi } from "../../core/api.js";
 
 const $ = (id) => document.getElementById(id);
-const status = (text, cls = "muted") => { $("status").textContent = text; $("status").className = cls; };
+
+async function renderAccount() {
+  let session = await getSession();
+  if (session) {
+    try { session.user = await (await Web2BookApi.create()).me(); } catch { session = await getSession(); }
+  }
+  $("signin").hidden = !!session;
+  $("signout").hidden = !session;
+  $("account-status").textContent = session
+    ? `Signed in as ${session.user.email} · ${session.user.credits} credits left · ${session.user.used} used`
+    : "Not signed in.";
+}
+
+$("signin").addEventListener("click", async () => {
+  try { await signIn(); } catch (err) { $("account-status").textContent = err.message; return; }
+  renderAccount();
+});
+$("signout").addEventListener("click", async () => { await signOut(); renderAccount(); });
 
 const s = await getSettings();
-$("apiKey").value = s.apiKey;
 $("concurrency").value = s.concurrency;
 document.querySelector(`input[name=paperSize][value=${s.paperSize}]`).checked = true;
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const concurrency = Math.min(10, Math.max(1, parseInt($("concurrency").value, 10) || 4));
-  await saveSettings({
-    apiKey: $("apiKey").value.trim(),
-    paperSize: document.querySelector("input[name=paperSize]:checked").value,
-    concurrency,
-  });
+  const concurrency = Math.min(8, Math.max(1, parseInt($("concurrency").value, 10) || 4));
+  await saveSettings({ paperSize: document.querySelector("input[name=paperSize]:checked").value, concurrency });
   $("concurrency").value = concurrency;
-  status("Saved.", "muted");
+  $("status").textContent = "Saved.";
 });
 
-$("test").addEventListener("click", async () => {
-  status("Testing…");
-  try {
-    const meta = await new ContextDev($("apiKey").value.trim()).ping();
-    status(`Key works. ${meta.credits_remaining ?? "?"} credits remaining.`);
-  } catch (err) {
-    status(err.message, "error");
-  }
-});
+renderAccount();
