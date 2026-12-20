@@ -189,18 +189,12 @@ test("per-user rate limit", async () => {
   assert.ok(results.some((r) => r.status === 429), "some requests should be rate limited");
 });
 
-test("credit requests: one pending at a time, admin can list and grant", async () => {
+test("admin grant adds credits to an account", async () => {
   const token = await devLogin("ivy@example.com");
-  const r1 = await call("POST", "/v1/credit-requests", { token, body: { message: "Building a book for my class" } });
-  assert.equal(r1.status, 201);
-  assert.equal((await call("POST", "/v1/credit-requests", { token, body: { message: "again" } })).status, 409);
-  assert.ok((await call("GET", "/v1/me", { token })).body.pendingRequest);
-  assert.match(admin("requests"), /ivy@example\.com[\s\S]*Building a book for my class/);
   assert.match(admin("grant", "ivy@example.com", "300"), /balance is now 305/);
-  const me = (await call("GET", "/v1/me", { token })).body;
-  assert.equal(me.credits, INITIAL + 300);
-  assert.equal(me.pendingRequest, null);
-  assert.doesNotMatch(admin("requests"), /ivy@example\.com/);
+  assert.equal(await balance(token), INITIAL + 300);
+  assert.match(admin("set", "ivy@example.com", "0"), /now has 0 credits/);
+  assert.equal(await balance(token), 0);
 });
 
 test("admin input is validated", () => {

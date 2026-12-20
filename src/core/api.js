@@ -81,10 +81,6 @@ export class Web2BookApi {
     return user;
   }
 
-  requestCredits(message) {
-    return this.request("POST", "/v1/credit-requests", { message });
-  }
-
   /**
    * Finds every link on a page. First asks for collapsed sections ("expand
    * all", "show more") to be opened so series indexes reveal all posts, then

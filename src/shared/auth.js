@@ -6,7 +6,7 @@ import { getSettings } from "./settings.js";
 
 export async function getSession() {
   const { session } = await chrome.storage.local.get("session");
-  return session || null; // { token, user: { email, name, credits, used, pendingRequest } }
+  return session || null; // { token, user: { email, name, credits, used } }
 }
 
 export async function saveSession(session) {

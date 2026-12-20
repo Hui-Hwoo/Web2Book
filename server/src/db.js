@@ -1,4 +1,4 @@
-// Users, credits, credit requests, and rate limiting on D1.
+// Users, credits, and rate limiting on D1.
 import { HttpError } from "./http.js";
 
 const USER_COLS = "id, email, name, credits, used, created_at";
@@ -17,10 +17,6 @@ export async function getUser(env, id) {
   const user = await env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?1`).bind(id).first();
   if (!user) throw new HttpError(401, "UNAUTHORIZED", "Account not found; sign in again");
   return user;
-}
-
-export async function pendingRequest(env, userId) {
-  return env.DB.prepare(`SELECT id, created_at FROM credit_requests WHERE user_id = ?1 AND status = 'pending' ORDER BY id DESC LIMIT 1`).bind(userId).first();
 }
 
 /** Atomically takes `n` credits; fails without touching the balance if there aren't enough. */
@@ -51,9 +47,4 @@ export async function rateLimit(env, userId) {
   ).bind(userId, window).first();
   if (row.count === 1) await env.DB.prepare(`DELETE FROM rate_limits WHERE window < ?1`).bind(window - 5).run();
   if (row.count > limit) throw new HttpError(429, "RATE_LIMITED", "Too many requests; wait a minute and try again");
-}
-
-export async function createCreditRequest(env, userId, message) {
-  if (await pendingRequest(env, userId)) throw new HttpError(409, "REQUEST_PENDING", "You already have a pending request; we'll get back to you soon");
-  return env.DB.prepare(`INSERT INTO credit_requests (user_id, message) VALUES (?1, ?2) RETURNING id, created_at`).bind(userId, message).first();
 }

@@ -1,6 +1,6 @@
 # Web2Book API
 
-Cloudflare Worker behind the Web2Book extension. It signs users in with Google, gives each new account `INITIAL_CREDITS`, and proxies the two Context.dev calls the extension needs (find links, read an article). Each call is charged against the user's credits, using the credits Context.dev actually billed. Users can ask for more credits from the extension; you get an email and grant them with one command.
+Cloudflare Worker behind the Web2Book extension. It signs users in with Google, gives each new account `INITIAL_CREDITS`, and proxies the two Context.dev calls the extension needs (find links, read an article). Each call is charged against the user's credits, using the credits Context.dev actually billed. When users run out, the extension tells them to email web2book@algostones.com; you add credits with one command.
 
 The Context.dev key exists only as a Worker secret. It is never in the extension or in git.
 
@@ -9,10 +9,9 @@ The Context.dev key exists only as a Worker secret. It is never in the extension
 | Method and path | Auth | Purpose |
 | - | - | - |
 | `POST /v1/auth/google` | none | `{ idToken, nonce }` from Google → `{ token, user }` |
-| `GET /v1/me` | session | Email, credits, usage, pending request |
+| `GET /v1/me` | session | Email, credits, usage |
 | `POST /v1/links` | session | `{ url, expand?, mainContentOnly? }` → links on the page |
 | `POST /v1/article` | session | `{ url, mainContentOnly? }` → page HTML and metadata |
-| `POST /v1/credit-requests` | session | `{ message }` → records a request and emails you |
 
 Error codes:
 - `401`: not signed in, or the session expired.
@@ -24,7 +23,7 @@ Credits are reserved atomically before calling Context.dev, so parallel requests
 
 ## One-time setup
 
-You need a Google Cloud project, a Cloudflare account, and a domain on Cloudflare (for email).
+You need a Google Cloud project and a Cloudflare account.
 
 ### 1. Google OAuth client
 1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), open **OAuth consent screen**. Choose user type *External*, add the app name and your email, and publish it ("In production"). Only the `openid`, `email`, and `profile` scopes are used, so Google doesn't need to verify the app.
@@ -45,14 +44,7 @@ npx wrangler secret put CONTEXT_DEV_API_KEY
 openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET
 ```
 
-### 3. Email notifications (Cloudflare Email Routing)
-1. In the Cloudflare dashboard, open your domain → **Email → Email Routing** and enable it.
-2. Under **Destination addresses**, add your inbox and click the verification link Cloudflare sends.
-3. In `wrangler.toml`, set:
-   - `ADMIN_EMAIL` and `[[send_email]] destination_address` to that inbox (they must match).
-   - `NOTIFY_FROM` to an address on the domain, such as `web2book@yourdomain.com`.
-
-### 4. Deploy
+### 3. Deploy
 ```bash
 npm run deploy      # prints https://web2book-api.<subdomain>.workers.dev
 ```
@@ -61,9 +53,7 @@ Put that URL into `src/shared/config.js` (`apiBase`), then reload the extension.
 ## Day to day
 
 ```bash
-npm run admin -- requests --remote                  # pending credit requests
-npm run admin -- grant someone@gmail.com 300 --remote
-npm run admin -- reject 12 --remote
+npm run admin -- grant someone@gmail.com 300 --remote   # after they email web2book@algostones.com
 npm run admin -- users --remote
 npm run admin -- usage someone@gmail.com --remote
 npm run admin -- set someone@gmail.com 0 --remote   # set a balance exactly

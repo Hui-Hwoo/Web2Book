@@ -9,6 +9,7 @@ import { renderMarkdown } from "../../export/markdown.js";
 import { buildEpub, fetchImages } from "../../export/epub.js";
 import { buildPdf } from "../../export/pdf.js";
 import { getSettings } from "../../shared/settings.js";
+import { CONFIG } from "../../shared/config.js";
 import { cleanTitle, collapse, mapLimit, normalizeUrl, slugify } from "../../shared/util.js";
 
 const $ = (id) => document.getElementById(id);
@@ -76,32 +77,15 @@ async function ensureSignedIn() {
 }
 
 function openCreditsPanel(reason = "") {
-  const pending = state.user?.pendingRequest;
+  const email = state.user?.email || "";
   $("credits-panel").hidden = false;
-  $("credits-title").textContent = reason ? "Not enough credits" : "Request more credits";
-  $("credits-text").textContent = pending
-    ? `Your request from ${pending.since} UTC is being reviewed. We'll add credits to ${state.user.email} soon.`
-    : `${reason ? reason + " " : ""}Tell us a little about what you're building and we'll top up ${state.user.email}.`;
-  $("credits-form").hidden = !!pending;
-  $("credits-status").hidden = true;
+  $("credits-title").textContent = reason ? "Not enough credits" : "Get more credits";
+  $("credits-text").textContent = `${reason ? reason + " " : ""}Email ${CONFIG.contactEmail} with the account you signed in with (${email}), and we'll add credits to it.`;
+  const subject = `Web2Book credits for ${email}`;
+  const body = `Hi,\n\nCould you add more Web2Book credits to my account?\n\nAccount: ${email}\nCurrent balance: ${state.user?.credits ?? 0}\n\nThanks!`;
+  $("credits-mail").textContent = `Email ${CONFIG.contactEmail}`;
+  $("credits-mail").href = `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   $("credits-panel").scrollIntoView({ behavior: "smooth" });
-}
-
-async function sendCreditRequest(e) {
-  e.preventDefault();
-  const status = $("credits-status");
-  status.hidden = false;
-  status.className = "muted";
-  status.textContent = "Sending…";
-  try {
-    await state.api.requestCredits($("credits-message").value);
-    state.user = await state.api.me();
-    $("credits-form").hidden = true;
-    status.textContent = "Request sent. We'll add credits to your account soon; this page shows your balance when you open it again.";
-  } catch (err) {
-    status.className = "error";
-    status.textContent = err.message;
-  }
 }
 
 // ---------- Discovery ----------
@@ -384,7 +368,6 @@ $("book-title").addEventListener("input", () => ($("book-title").dataset.edited 
 $("build").addEventListener("click", build);
 $("cancel").addEventListener("click", () => state.abort?.abort());
 $("more-credits").addEventListener("click", () => openCreditsPanel());
-$("credits-form").addEventListener("submit", sendCreditRequest);
 $("credits-close").addEventListener("click", () => ($("credits-panel").hidden = true));
 
 (async () => {

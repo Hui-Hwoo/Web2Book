@@ -6,11 +6,7 @@ compatibility_date = "2026-12-01"
 # Credits a new account starts with. Change and redeploy; the extension doesn't need an update.
 INITIAL_CREDITS = "300"
 # OAuth client ID from Google Cloud Console (public, not a secret).
-GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com"
-# Where credit requests are emailed (must be a verified destination in Cloudflare Email Routing).
-ADMIN_EMAIL = "REPLACE_WITH_YOUR_EMAIL"
-# Sender address on a domain that has Cloudflare Email Routing enabled.
-NOTIFY_FROM = "web2book@REPLACE_WITH_YOUR_DOMAIN"
+GOOGLE_CLIENT_ID = "791283436511-qqat0fvct4j3b97d5revch6jrrgp1fj7.apps.googleusercontent.com"
 # Requests per user per minute.
 RATE_LIMIT_PER_MINUTE = "120"
 
@@ -24,6 +20,3 @@ database_name = "web2book"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
-[[send_email]]
-name = "NOTIFY"
-destination_address = "REPLACE_WITH_YOUR_EMAIL"

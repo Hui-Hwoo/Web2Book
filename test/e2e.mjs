@@ -197,11 +197,8 @@ async function creditsFlow(extId) {
   // Out of credits: the request panel is offered.
   await page.evaluate(() => document.getElementById("more-credits").click());
   check(name, "request panel opens", await page.$eval("#credits-panel", (e) => !e.hidden));
-  await page.type("#credits-message", "e2e: need credits for a reading list");
-  await page.click("#credits-form button[type=submit]");
-  await page.waitForFunction(() => /Request sent/.test(document.getElementById("credits-status").textContent), { timeout: 30_000 }).catch(() => {});
-  check(name, "request submitted", /Request sent/.test(await page.$eval("#credits-status", (e) => e.textContent)));
-  check(name, "admin sees the request", /e2e@example\.com[\s\S]*reading list/.test(admin("requests")));
+  const mail = await page.$eval("#credits-mail", (a) => a.href);
+  check(name, "panel links to the contact email with the account in the subject", mail.startsWith("mailto:web2book@algostones.com?") && decodeURIComponent(mail).includes(E2E_USER), mail.slice(0, 120));
   admin("grant", E2E_USER, "5");
   await page.reload();
   await page.waitForFunction(() => document.getElementById("account-credits").textContent === "5", { timeout: 60_000 }).catch(() => {});

@@ -4,5 +4,7 @@ export const CONFIG = {
   // setting `apiBase` in chrome.storage.local (the e2e test does this).
   apiBase: "https://web2book-api.REPLACE_WITH_WORKERS_SUBDOMAIN.workers.dev",
   // OAuth client ID ("Web application" type) from Google Cloud Console.
-  googleClientId: "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+  // Users email this address when they need more credits.
+  contactEmail: "web2book@algostones.com",
+  googleClientId: "791283436511-qqat0fvct4j3b97d5revch6jrrgp1fj7.apps.googleusercontent.com",
 };
