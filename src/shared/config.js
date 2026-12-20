@@ -2,7 +2,7 @@
 export const CONFIG = {
   // Deployed Web2Book API (Cloudflare Worker). Override for local development by
   // setting `apiBase` in chrome.storage.local (the e2e test does this).
-  apiBase: "https://web2book-api.REPLACE_WITH_WORKERS_SUBDOMAIN.workers.dev",
+  apiBase: "https://web2book-api.hui-hwoo.workers.dev",
   // OAuth client ID ("Web application" type) from Google Cloud Console.
   // Users email this address when they need more credits.
   contactEmail: "web2book@algostones.com",

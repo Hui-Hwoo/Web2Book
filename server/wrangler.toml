@@ -17,6 +17,6 @@ RATE_LIMIT_PER_MINUTE = "120"
 [[d1_databases]]
 binding = "DB"
 database_name = "web2book"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "acfdac68-35bd-4253-8205-b7d3929c0f7a"
 migrations_dir = "migrations"
 
